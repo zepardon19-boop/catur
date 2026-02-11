@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cosmic Chess - Abyss vs Light</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            background: radial-gradient(circle at 20% 30%, #0a0200, #000000, #030014);
+            font-family: 'Segoe UI', 'Arial', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            position: relative;
+            overflow-x: hidden;
+        }
+        
+        body::before {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                radial-gradient(2px 2px at 10px 30px, #fff, rgba(0,0,0,0)),
+                radial-gradient(2px 2px at 20px 80px, #b0e0ff, rgba(0,0,0,0)),
+                radial-gradient(2px 2px at 150px 200px, #ff9f4b, rgba(0,0,0,0)),
+                radial-gradient(3px 3px at 300px 150px, #ffe5b4, rgba(0,0,0,0)),
+                radial-gradient(1px 1px at 500px 400px, #ffffff, rgba(0,0,0,0)),
+                radial-gradient(4px 4px at 700px 100px, #87ceeb, rgba(0,0,0,0)),
+                radial-gradient(2px 2px at 900px 500px, #ffb6c1, rgba(0,0,0,0));
+            background-size: 200px 200px;
+            background-repeat: repeat;
+            opacity: 0.3;
+            pointer-events: none;
+            z-index: 0;
+        }
+        
+        .cosmic-container {
+            max-width: 750px;
+            width: 100%;
+            background: rgba(5, 3, 15, 0.6);
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(138, 43, 226, 0.5);
+            border-radius: 30px;
+            padding: 30px;
+            box-shadow: 0 0 50px rgba(75, 0, 130, 0.7), inset 0 0 30px rgba(148, 0, 211, 0.2);
+            position: relative;
+            z-index: 10;
+        }
+        
+        .cosmic-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid;
+            border-image: linear-gradient(90deg, #4b0082, #8a2be2, #00ffff, #8a2be2, #4b0082) 1;
+            flex-wrap: wrap;
+        }
+        
+        .abyss-title {
+            font-size: 28px;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: 6px;
+            background: linear-gradient(45deg, #301934, #4b0082, #191970);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 15px #4b0082, 0 0 30px #8a2be2;
+            filter: drop-shadow(0 0 10px black);
+        }
+        
+        .light-title {
+            font-size: 28px;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: 6px;
+            background: linear-gradient(45deg, #ffd700, #f0e68c, #fffacd);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 15px #ffaa00, 0 0 30px #ffff00;
+        }
+        
+        .vs-badge {
+            font-size: 22px;
+            color: #dc143c;
+            text-shadow: 0 0 20px red, 0 0 40px #8b0000;
+            font-weight: bold;
+            padding: 0 10px;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { opacity: 0.7; text-shadow: 0 0 10px red; }
+            50% { opacity: 1; text-shadow: 0 0 30px #ff4500, 0 0 60px red; }
+            100% { opacity: 0.7; text-shadow: 0 0 10px red; }
+        }
+        
+        .chess-board {
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            border: 3px solid;
+            border-image: linear-gradient(45deg, #483d8b, #7b68ee, #00ced1, #7b68ee, #483d8b) 1;
+            box-shadow: 0 0 50px #4b0082;
+            margin-bottom: 25px;
+        }
+        
+        .square {
+            aspect-ratio: 1 / 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 45px;
+            font-weight: bold;
+            position: relative;
+            transition: all 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            cursor: pointer;
+        }
+        
+        .square.light {
+            background: linear-gradient(145deg, #2a1e2c, #1a0f1f);
+            box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.8), inset 0 0 5px #8a2be2;
+            border: 1px solid #4b0082;
+        }
+        
+        .square.dark {
+            background: linear-gradient(145deg, #0e001a, #03000c);
+            box-shadow: inset 0 0 30px #000000, inset 0 0 10px #191970;
+            border: 1px solid #483d8b;
+        }
+        
+        .square.selected {
+            box-shadow: 0 0 0 4px #00ffff, inset 0 0 30px cyan;
+            transform: scale(0.95);
+            z-index: 20;
+        }
+        
+        .square.possible-move {
+            position: relative;
+        }
+        
+        .square.possible-move::after {
+            content: '';
+            position: absolute;
+            width: 25%;
+            height: 25%;
+            background: radial-gradient(circle, rgba(255, 255, 255, 0.8) 0%, rgba(173, 216, 230, 0.4) 70%);
+            border-radius: 50%;
+            box-shadow: 0 0 20px white;
+            animation: pulseMove 1.5s infinite;
+        }
+        
+        @keyframes pulseMove {
+            0% { opacity: 0.6; transform: scale(0.8); }
+            100% { opacity: 1; transform: scale(1.2); }
+        }
+        
+        .abyss-piece {
+            filter: drop-shadow(0 0 8px #9400d3) drop-shadow(0 0 20px #4b0082);
+            color: #b30086;
+            text-shadow: 0 0 15px #ff00ff, 0 0 30px #8b008b, 0 0 45px #4b0082;
+            transform: scale(1.1);
+            font-family: 'Segoe UI', 'Arial', sans-serif;
+        }
+        
+        .light-piece {
+            filter: drop-shadow(0 0 8px #fffacd) drop-shadow(0 0 20px #ffd700);
+            color: #fffde7;
+            text-shadow: 0 0 15px #ffff00, 0 0 30px #ffaa00, 0 0 45px #ffffff;
+            transform: scale(1.1);
+            font-family: 'Segoe UI', 'Arial', sans-serif;
+        }
+        
+        .piece {
+            font-size: 48px;
+            line-height: 1;
+            transition: all 0.2s;
+        }
+        
+        .square:hover .piece {
+            transform: scale(1.3);
+            filter: brightness(1.5);
+        }
+        
+        .status-panel {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 25px;
+            background: rgba(10, 5, 20, 0.8);
+            border-radius: 50px;
+            border: 1px solid #4b0082;
+            margin-top: 10px;
+            backdrop-filter: blur(10px);
+        }
+        
+        .turn-indicator {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .turn-light {
+            width: 25px;
+            height: 25px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, #ffffe0, #ffd700);
+            box-shadow: 0 0 30px gold;
+            border: 1px solid white;
+        }
+        
+        .turn-abyss {
+            width: 25px;
+            height: 25px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, #9370db, #4b0082);
+            box-shadow: 0 0 30px indigo;
+            border: 1px solid #ba55d3;
+        }
+        
+        .reset-btn {
+            padding: 12px 30px;
+            background: linear-gradient(45deg, #1a0b2e, #2e0f3a);
+            color: #e0b0ff;
+            border: 1px solid #9966cc;
+            border-radius: 40px;
+            font-weight: bold;
+            letter-spacing: 2px;
+            cursor: pointer;
+            transition: 0.3s;
+            text-transform: uppercase;
+            font-size: 14px;
+        }
+        
+        .reset-btn:hover {
+            background: linear-gradient(45deg, #4b0082, #8a2be2);
+            color: white;
+            box-shadow: 0 0 30px #9370db;
+            border-color: white;
+        }
+        
+        .ai-difficulty {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        
+        .difficulty-badge {
+            padding: 6px 16px;
+            background: #0a0a1a;
+            border: 1px solid #7b68ee;
+            border-radius: 30px;
+            color: #b0e0e6;
+            font-size: 13px;
+        }
+        
+        .cosmic-footer {
+            margin-top: 20px;
+            text-align: center;
+            color: #7a5dc7;
+            font-size: 12px;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            border-top: 1px dashed #4b0082;
+            padding-top: 20px;
+        }
+        
+        @media (max-width: 600px) {
+            .cosmic-container { padding: 15px; }
+            .piece { font-size: 32px; }
+            .abyss-title, .light-title { font-size: 18px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="cosmic-container">
+        <div class="cosmic-header">
+            <span class="abyss-title">⚔️ ABYSS</span>
+            <span class="vs-badge">VS</span>
+            <span class="light-title">LIGHT ☀️</span>
+        </div>
+        
+        <!-- Papan Catur Kosmik -->
+        <div id="chessboard" class="chess-board"></div>
+        
+        <div class="status-panel">
+            <div class="turn-indicator">
+                <span id="turnText" style="color: #e6e6fa;">Giliran: </span>
+                <span id="turnIcon" class="turn-light"></span>
+                <span id="turnName" style="color: #ffdab9;">Cahaya</span>
+            </div>
+            <div class="ai-difficulty">
+                <span class="difficulty-badge">⚡ AI KOSMIK ⚡</span>
+            </div>
+            <button id="resetBtn" class="reset-btn">RESET DUNIA</button>
+        </div>
+        <div class="cosmic-footer">
+            eyeGPT - Cosmic Warfare | Abyss vs Light
+        </div>
+    </div>
+
+    <script>
+        // Inisialisasi Papan Catur oleh eyeGPT
+        // Tema: Abyss (Hitam) vs Light (Putih)
+        
+        const boardElement = document.getElementById('chessboard');
+        const turnText = document.getElementById('turnText');
+        const turnIcon = document.getElementById('turnIcon');
+        const turnName = document.getElementById('turnName');
+        const resetBtn = document.getElementById('resetBtn');
+        
+        // Piece Set - Makhluk Abyss vs Makhluk Cahaya
+        // Menggunakan karakter khusus untuk makhluk kosmik
+        const PIECES = {
+            // ABYSS ARMY (Hitam) - Makhluk Kegelapan
+            'r_abyss': '⛉', // Benteng Abyss - Demon Gate
+            'n_abyss': '⛧', // Kuda Abyss - Shadow Steed
+            'b_abyss': '☠', // Gajah Abyss - Soul Reaper
+            'q_abyss': '⛥', // Ratu Abyss - Queen of Darkness
+            'k_abyss': '⛤', // Raja Abyss - Abyss Overlord
+            'p_abyss': '✦', // Pion Abyss - Broken Star / Abyss Spawn
+            
+            // LIGHT ARMY (Putih) - Makhluk Cahaya
+            'r_light': '⛊', // Benteng Light - Celestial Guardian
+            'n_light': '♘', // Kuda Light - Pegasus
+            'b_light': '☗', // Gajah Light - Holy Archer
+            'q_light': '♕', // Ratu Light - Empress of Light
+            'k_light': '♔', // Raja Light - Solar King
+            'p_light': '✦', // Pion Light - Holy Star (akan diberi warna berbeda)
+        };
+
+        // Papan awal standar catur
+        let board = [
+            ['r_abyss', 'n_abyss', 'b_abyss', 'q_abyss', 'k_abyss', 'b_abyss', 'n_abyss', 'r_abyss'],
+            ['p_abyss', 'p_abyss', 'p_abyss', 'p_abyss', 'p_abyss', 'p_abyss', 'p_abyss', 'p_abyss'],
+            [null, null, null, null, null, null, null, null],
+            [null, null, null, null, null, null, null, null],
+            [null, null, null, null, null, null, null, null],
+            [null, null, null, null, null, null, null, null],
+            ['p_light', 'p_light', 'p_light', 'p_light', 'p_light', 'p_light', 'p_light', 'p_light'],
+            ['r_light', 'n_light', 'b_light', 'q_light', 'k_light', 'b_light', 'n_light', 'r_light']
+        ];
+
+        let currentTurn = 'light'; // light mulai dulu (putih di chess standard)
+        let selectedSquare = null;
+        let gameActive = true;
+        
+        // Render papan
+        function renderBoard() {
+            boardElement.innerHTML = '';
+            
+            for (let row = 0; row < 8; row++) {
+                for (let col = 0; col < 8; col++) {
+                    const square = document.createElement('div');
+                    square.className = `square ${(row + col) % 2 === 0 ? 'light' : 'dark'}`;
+                    square.dataset.row = row;
+                    square.dataset.col = col;
+                    
+                    const piece = board[row][col];
+                    if (piece) {
+                        const pieceSpan = document.createElement('span');
+                        pieceSpan.className = 'piece';
+                        
+                        // Set piece icon dan class
+                        if (piece.includes('abyss')) {
+                            pieceSpan.className += ' abyss-piece';
+                            pieceSpan.textContent = PIECES[piece] || '◆';
+                        } else {
+                            pieceSpan.className += ' light-piece';
+                            pieceSpan.textContent = PIECES[piece] || '◇';
+                        }
+                        
+                        square.appendChild(pieceSpan);
+                    }
+                    
+                    // Highlight selected
+                    if (selectedSquare && selectedSquare.row === row && selectedSquare.col === col) {
+                        square.classList.add('selected');
+                    }
+                    
+                    square.addEventListener('click', () => onSquareClick(row, col));
+                    boardElement.appendChild(square);
+                }
+            }
+            
+            // Update turn indicator
+            updateTurnDisplay();
+        }
+        
+        function updateTurnDisplay() {
+            if (currentTurn === 'light') {
+                turnIcon.className = 'turn-light';
+                turnName.textContent = 'Cahaya';
+                turnName.style.color = '#ffd700';
+                turnText.style.color = '#fffacd';
+            } else {
+                turnIcon.className = 'turn-abyss';
+                turnName.textContent = 'Abyss';
+                turnName.style.color = '#b266ff';
+                turnText.style.color = '#e0b0ff';
+            }
+        }
+        
+        // AI Move - Sederhana namun dengan tema kosmik
+        function aiMakeMove() {
+            if (!gameActive || currentTurn !== 'abyss') return;
+            
+            setTimeout(() => {
+                // Cari piece Abyss dan buat gerakan random (AI sederhana)
+                const abyssPieces = [];
+                for (let i = 0; i < 8; i++) {
+                    for (let j = 0; j < 8; j++) {
+                        const piece = board[i][j];
+                        if (piece && piece.includes('abyss')) {
+                            abyssPieces.push({ row: i, col: j, piece });
+                        }
+                    }
+                }
+                
+                if (abyssPieces.length > 0) {
+                    const randomPiece = abyssPieces[Math.floor(Math.random() * abyssPieces.length)];
+                    // Gerakan acak ke bawah (sederhana untuk demo)
+                    for (let attempt = 0; attempt < 20; attempt++) {
+                        const newRow = randomPiece.row + 1;
+                        if (newRow < 8 && !board[newRow][randomPiece.col]) {
+                            // Pindah piece
+                            board[newRow][randomPiece.col] = randomPiece.piece;
+                            board[randomPiece.row][randomPiece.col] = null;
+                            break;
+                        } else {
+                            // Coba gerakan lain
+                            const randomCol = Math.floor(Math.random() * 8);
+                            if (!board[randomPiece.row][randomCol] && randomCol !== randomPiece.col) {
+                                board[randomPiece.row][randomCol] = randomPiece.piece;
+                                board[randomPiece.row][randomPiece.col] = null;
+                                break;
+                            }
+                        }
+                    }
+                }
+                
+                currentTurn = 'light';
+                selectedSquare = null;
+                renderBoard();
+            }, 800); // Delay biar kayak mikir
+        }
+        
+        // Handle klik kotak
+        function onSquareClick(row, col) {
+            if (!gameActive) return;
+            
+            const piece = board[row][col];
+            
+            // Jika tidak ada yg dipilih dan klik piece sesuai giliran
+            if (!selectedSquare && piece) {
+                const isLightPiece = piece.includes('light');
+                if ((currentTurn === 'light' && isLightPiece) || (currentTurn === 'abyss' && !isLightPiece)) {
+                    selectedSquare = { row, col, piece };
+                }
+            } 
+            // Jika sudah ada piece dipilih
+            else if (selectedSquare) {
+                // Move piece ke kotak tujuan
+                if (row !== selectedSquare.row || col !== selectedSquare.col) {
+                    // Validasi sederhana
+                    const targetPiece = board[row][col];
+                    
+                    // Tidak boleh makan piece sendiri
+                    if (targetPiece) {
+                        const isTargetLight = targetPiece.includes('light');
+                        const isSelectedLight = selectedSquare.piece.includes('light');
+                        if (isTargetLight === isSelectedLight) {
+                            selectedSquare = null;
+                            renderBoard();
+                            return;
+                        }
+                    }
+                    
+                    // Eksekusi perpindahan
+                    board[row][col] = selectedSquare.piece;
+                    board[selectedSquare.row][selectedSquare.col] = null;
+                    
+                    // Cek menang (sederhana) jika raja dimakan
+                    if (targetPiece === 'k_abyss' || targetPiece === 'k_light') {
+                        gameActive = false;
+                        const winner = targetPiece === 'k_abyss' ? 'Cahaya' : 'Abyss';
+                        setTimeout(() => {
+                            alert(`⚔️ KEMENANGAN! Pasukan ${winner} menghancurkan penguasa lawan!`);
+                        }, 100);
+                    }
+                    
+                    // Ganti giliran
+                    currentTurn = currentTurn === 'light' ? 'abyss' : 'light';
+                    selectedSquare = null;
+                    renderBoard();
+                    
+                    // Panggil AI jika giliran Abyss
+                    if (currentTurn === 'abyss' && gameActive) {
+                        aiMakeMove();
+                    }
+                } else {
+                    selectedSquare = null;
+                    renderBoard();
+                }
+            }
+        }
+        
+        // Reset game
+        function resetGame() {
+            board = [
+                ['r_abyss', 'n_abyss', 'b_abyss', 'q_abyss', 'k_abyss', 'b_abyss', 'n_abyss', 'r_abyss'],
+                ['p_abyss', 'p_abyss', 'p_abyss', 'p_abyss', 'p_abyss', 'p_abyss', 'p_abyss', 'p_abyss'],
+                [null, null, null, null, null, null, null, null],
+                [null, null, null, null, null, null, null, null],
+                [null, null, null, null, null, null, null, null],
+                [null, null, null, null, null, null, null, null],
+                ['p_light', 'p_light', 'p_light', 'p_light', 'p_light', 'p_light', 'p_light', 'p_light'],
+                ['r_light', 'n_light', 'b_light', 'q_light', 'k_light', 'b_light', 'n_light', 'r_light']
+            ];
+            currentTurn = 'light';
+            selectedSquare = null;
+            gameActive = true;
+            renderBoard();
+        }
+        
+        resetBtn.addEventListener('click', resetGame);
+        
+        // Render awal
+        renderBoard();
+    </script>
+</body>
+</html>
